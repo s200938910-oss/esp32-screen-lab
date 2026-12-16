@@ -1,0 +1,25 @@
+{
+  "id": "liuyao-esp32",
+  "name": {
+    "zh": "六爻占卦",
+    "en": "Liuyao I Ching Divination"
+  },
+  "description": {
+    "zh": "ESP32-C3 竖屏触控六爻占卦：三钱起卦、本卦变卦与离线解卦，收录《周易》六十四卦卦爻辞。",
+    "en": "ESP32-C3 touchscreen Liuyao (I Ching) divination: three-coin casting, primary and changed hexagrams, and offline readings of all 64 hexagrams."
+  },
+  "version": "1.0.0",
+  "chipFamily": "ESP32-C3",
+  "flashSizeMB": 4,
+  "tags": [
+    "liuyao",
+    "iching",
+    "divination",
+    "zhouyi",
+    "offline",
+    "esp32-c3"
+  ],
+  "firmware": "firmware/六爻-ESP32-C3-烧录包.zip",
+  "status": "active",
+  "updated": "2026-12-16"
+}

@@ -18,7 +18,7 @@
 仓库由「一个烧录 WebUI + 多个烧录包」组成：
 
 - **烧录 WebUI `webui/index.html`** —— 单文件静态页面，内嵌串口烧录（esptool-js）、ZIP 解析（fflate）与校验逻辑。用桌面版 Chrome / Edge 打开后，自动从站点载入在线烧录包，选串口即可烧录；也可以手动选择本地 ZIP，或直接下载 ZIP 手动保存。
-- **烧录包 `packages/<id>/`** —— 每个小烧录包一个目录：包元数据 `package.json`（双语名称/简介、版本、芯片、标签）、烧录文件 `firmware/*.zip`（根目录含 `manifest.json` 与 `*.bin`）以及完整源码和说明。当前第一个包是 [`timemore-dot-esp32`](packages/timemore-dot-esp32/)（泰摩 DOT 触控秤）。
+- **烧录包 `packages/<id>/`** —— 每个小烧录包一个目录：包元数据 `package.json`（双语名称/简介、版本、芯片、标签）、烧录文件 `firmware/*.zip`（根目录含 `manifest.json` 与 `*.bin`）以及完整源码和说明。现有 [`timemore-dot-esp32`](packages/timemore-dot-esp32/)（泰摩 DOT 触控秤）和 [`liuyao-esp32`](packages/liuyao-esp32/)（六爻占卦）。
 
 推送新的烧录包后，GitHub Actions 会自动校验（ZIP 结构、芯片、偏移、SHA-256）并把页面和所有 active 包部署到 GitHub Pages。
 
@@ -27,6 +27,7 @@
 | 包 Package | 版本 Version | 芯片 Chip | 说明 Description | 固件 Firmware |
 | --- | --- | --- | --- | --- |
 | [`timemore-dot-esp32`](packages/timemore-dot-esp32/) | `2026.12.16` | ESP32-C3 · 4 MB | 泰摩 DOT 触控秤：意式 / 手冲 / 标准称重 · TimeMore DOT touchscreen scale | [`timemore-dot-esp32c3.zip`](packages/timemore-dot-esp32/firmware/timemore-dot-esp32c3.zip) |
+| [`liuyao-esp32`](packages/liuyao-esp32/) | `1.0.0` | ESP32-C3 · 4 MB | 六爻占卦：三钱起卦、本卦变卦、离线解卦 · Liuyao (I Ching) divination | [`六爻-ESP32-C3-烧录包.zip`](packages/liuyao-esp32/firmware/六爻-ESP32-C3-烧录包.zip) |
 
 ### 仓库结构
 
@@ -84,7 +85,7 @@ python3 scripts/new_package.py my-app \
 The repository is **one flasher WebUI + many flashing packages**:
 
 - **WebUI `webui/index.html`** — a single-file static page bundling serial flashing (esptool-js), ZIP parsing (fflate) and validation. Open it in desktop Chrome / Edge: it automatically loads the hosted package from the site, then you pick the serial port and flash. You can still pick a local ZIP manually or download the hosted ZIP.
-- **Packages `packages/<id>/`** — one folder per flashing package: metadata in `package.json` (bilingual name/description, version, chip, tags), the flashable `firmware/*.zip` (with `manifest.json` and `*.bin` at the ZIP root), plus the full source and docs. The first package is [`timemore-dot-esp32`](packages/timemore-dot-esp32/).
+- **Packages `packages/<id>/`** — one folder per flashing package: metadata in `package.json` (bilingual name/description, version, chip, tags), the flashable `firmware/*.zip` (with `manifest.json` and `*.bin` at the ZIP root), plus the full source and docs. Current packages: [`timemore-dot-esp32`](packages/timemore-dot-esp32/) and [`liuyao-esp32`](packages/liuyao-esp32/).
 
 On every push, GitHub Actions validates the packages (ZIP layout, chip family, offsets, SHA-256) and deploys the page plus all active packages to GitHub Pages.
 
@@ -93,6 +94,7 @@ On every push, GitHub Actions validates the packages (ZIP layout, chip family, o
 | Package | Version | Chip | Description | Firmware |
 | --- | --- | --- | --- | --- |
 | [`timemore-dot-esp32`](packages/timemore-dot-esp32/) | `2026.12.16` | ESP32-C3 · 4 MB | TimeMore DOT touchscreen scale: espresso / pour-over / standard weighing | [`timemore-dot-esp32c3.zip`](packages/timemore-dot-esp32/firmware/timemore-dot-esp32c3.zip) |
+| [`liuyao-esp32`](packages/liuyao-esp32/) | `1.0.0` | ESP32-C3 · 4 MB | Liuyao (I Ching) divination: three-coin casting, primary/changed hexagrams, offline readings | [`六爻-ESP32-C3-烧录包.zip`](packages/liuyao-esp32/firmware/六爻-ESP32-C3-烧录包.zip) |
 
 ### Quick start (local)
 

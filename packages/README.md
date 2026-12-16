@@ -19,6 +19,7 @@ packages/
 | ID | 版本 Version | 芯片 Chip | 说明 |
 | --- | --- | --- | --- |
 | [`timemore-dot-esp32`](timemore-dot-esp32/) | `2026.12.16` | ESP32-C3 · 4 MB | 泰摩 DOT 触控秤 / TimeMore DOT Touch Scale |
+| [`liuyao-esp32`](liuyao-esp32/) | `1.0.0` | ESP32-C3 · 4 MB | 六爻占卦 / Liuyao I Ching Divination |
 
 ## 用已有 ZIP 新增包 / Add a package from a ZIP
 
