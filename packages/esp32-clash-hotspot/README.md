@@ -69,8 +69,10 @@ An ESP32‑C3FH4 (4 MB flash) firmware for the 1.9″ ST7789P3 touchscreen board
 | `firmware/ESP32-Clash-热点烧录包.zip` | 已编译的固件、分区、烧录地址和校验值 |
 | `src/` | ESP32 固件，包括热点、触摸屏、设备名、实时速率和 USB 转发协议 |
 | `mac/bridge.py` | 读取 ESP32 的 USB 串口，把 IPv4 数据包交给 `tun2socks` 和 Clash Verge |
-| `mac/tun2socks-darwin-arm64` | Apple Silicon Mac 上的转发组件，由启动脚本自动调用 |
+| `mac/tun2socks-darwin-arm64` | Apple Silicon Mac 上的转发组件，由启动脚本自动调用（约 10 MB 的预编译二进制，随 Release 附件提供，需手动放入 `mac/` 目录） |
 | `platformio.ini`、`assets/`、`tools/` | 固件构建配置、中文字形和字形生成工具 |
+
+> `mac/tun2socks-darwin-arm64` 体积较大，未纳入 Git 仓库。请从本仓库的 [Releases](https://github.com/s200938910-oss/esp32-screen-lab/releases) 下载本包版本（`clash-hotspot-v1.2.0`）的附件 `tun2socks-darwin-arm64`，放到 `mac/` 目录（与 `bridge.py` 同级）并保留可执行权限，或使用你自己的 tun2socks 可执行文件。
 
 安装 PlatformIO 后，在包目录运行 `pio run -e esp32-c3-devkitm-1` 可编译源码。更新已有包时，把新生成的 `firmware/ESP32-Clash-热点烧录包.zip` 覆盖进去，并同步修改 `package.json` 的 `version` 和 `updated`。
 
@@ -105,6 +107,8 @@ Open the [online flasher](https://s200938910-oss.github.io/esp32-screen-lab/) in
 3. When the screen shows `Clash connected`, join `ESP32-Clash` (password `sun123456`) from other devices. Routing follows Clash Verge's current rules and node.
 
 If the mixed port differs, run `./启动热点转发.command --proxy-port 7890`. `Waiting for Mac bridge` means the USB link or bridge is not running; `Clash port unavailable` means Clash Verge is not started or the port does not match. IPv4 is proxied; UDP support depends on the selected node.
+
+> The prebuilt `mac/tun2socks-darwin-arm64` (~10 MB) is not committed to Git. Download the `tun2socks-darwin-arm64` asset from the [`clash-hotspot-v1.2.0` release](https://github.com/s200938910-oss/esp32-screen-lab/releases) into the `mac/` folder (next to `bridge.py`, keeping it executable), or use your own tun2socks binary.
 
 ### Build
 
