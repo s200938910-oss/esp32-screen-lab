@@ -24,3 +24,6 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+
+# Large prebuilt Mac helper (attached to GitHub Releases instead)
+packages/esp32-clash-hotspot/mac/tun2socks-darwin-arm64

@@ -1,0 +1,25 @@
+{
+  "id": "esp32-clash-hotspot",
+  "name": {
+    "zh": "ESP32 Clash 热点",
+    "en": "ESP32 Clash Hotspot"
+  },
+  "description": {
+    "zh": "ESP32-C3 触摸屏建立 2.4 GHz Wi-Fi 热点，通过 USB 把流量交给 Mac 上的 Clash Verge 转发，屏幕实时显示在线设备与速率。",
+    "en": "ESP32-C3 touchscreen 2.4 GHz Wi-Fi hotspot that forwards traffic to Clash Verge on a Mac over USB, showing connected devices and live rates on screen."
+  },
+  "version": "1.2.0",
+  "chipFamily": "ESP32-C3",
+  "flashSizeMB": 4,
+  "tags": [
+    "clash",
+    "hotspot",
+    "wifi",
+    "proxy",
+    "mac",
+    "esp32-c3"
+  ],
+  "firmware": "firmware/ESP32-Clash-热点烧录包.zip",
+  "status": "active",
+  "updated": "2026-12-16"
+}
