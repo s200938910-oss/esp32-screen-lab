@@ -1,0 +1,26 @@
+# Build output
+dist/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Firmware toolchains
+.pio/
+.pioenvs/
+.piolibdeps/
+build/
+*.elf
+*.map
+*.o
+*.a
+*.d
+
+# Editors / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

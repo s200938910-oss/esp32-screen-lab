@@ -1,0 +1,17 @@
+{
+  "id": "{{id}}",
+  "name": {
+    "zh": "{{name_zh}}",
+    "en": "{{name_en}}"
+  },
+  "description": {
+    "zh": "{{desc_zh}}",
+    "en": "{{desc_en}}"
+  },
+  "version": "{{version}}",
+  "chipFamily": "{{chip}}",
+  "flashSizeMB": 0,
+  "tags": {{tags}},
+  "status": "draft",
+  "updated": "{{date}}"
+}

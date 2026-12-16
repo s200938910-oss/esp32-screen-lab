@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ESP32 屏幕烧录中心 · ESP32 Screen Lab</title>
+  <meta name="description" content="ESP32 屏幕项目的 WebUI 在线烧录中心：在浏览器里一键烧录固件包，无需安装软件。WebUI flasher hub for ESP32 screen projects.">
+  <meta name="theme-color" content="#070d19">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="./" aria-label="ESP32 Screen Lab">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6.5" y="6.5" width="11" height="11" rx="2"/>
+            <rect x="9.5" y="9.5" width="5" height="5" rx="1"/>
+            <path d="M9 3v3.5M12 3v3.5M15 3v3.5M9 17.5V21M12 17.5V21M15 17.5V21M3 9h3.5M3 12h3.5M3 15h3.5M17.5 9H21M17.5 12H21M17.5 15H21"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>ESP32 Screen Lab</strong>
+          <small data-i18n="brandSub">屏幕烧录中心</small>
+        </span>
+      </a>
+      <nav class="nav">
+        <a class="nav-link" href="https://github.com/s200938910-oss/esp32-screen-lab/blob/main/docs/adding-a-package.md" target="_blank" rel="noopener" data-i18n="navDocs">接入指南</a>
+        <a class="nav-link" href="https://github.com/s200938910-oss/esp32-screen-lab" target="_blank" rel="noopener">GitHub ↗</a>
+        <button class="lang-btn" id="lang-toggle" type="button" aria-label="Switch language">EN</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot" aria-hidden="true"></span><span data-i18n="eyebrow">ESP32 SCREEN LAB · WEB FLASHER</span></p>
+        <h1 data-i18n="heroTitle">ESP32 屏幕烧录中心</h1>
+        <p class="lead" data-i18n="heroLead">一套 WebUI，集中管理和烧录所有围绕 ESP32 屏幕的小程序。选择固件包，插上数据线，在浏览器里一键完成烧录 —— 无需安装任何软件。</p>
+        <div class="hero-meta">
+          <span class="pill" id="serial-pill"><i class="pill-dot" aria-hidden="true"></i><span id="serial-text">检测浏览器…</span></span>
+          <span class="pill" id="count-pill">—</span>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="board">
+          <div class="pins pins-top"></div>
+          <div class="board-row">
+            <div class="pins pins-left"></div>
+            <div class="board-screen">
+              <div class="screen-glow"></div>
+              <div class="screen-top">ESP32</div>
+              <div class="screen-main">READY</div>
+              <div class="screen-sub">DISPLAY · SERIAL</div>
+              <div class="screen-bars"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            </div>
+            <div class="pins pins-right"></div>
+          </div>
+          <div class="pins pins-bottom"></div>
+        </div>
+      </div>
+    </section>
+
+    <div id="browser-banner" class="banner hidden" role="status">
+      <div class="banner-icon" aria-hidden="true">!</div>
+      <div>
+        <strong data-i18n="bannerTitle">当前浏览器不支持 WebSerial</strong>
+        <p data-i18n="bannerDesc">请使用桌面版 Chrome 或 Edge（89+）打开本页面进行烧录；你仍然可以下载下方固件文件手动烧录。</p>
+      </div>
+    </div>
+
+    <section class="section" id="packages-section">
+      <div class="section-head">
+        <h2 data-i18n="sectionTitle">固件包</h2>
+        <p class="section-sub" data-i18n="sectionSub">每个小烧录包都是独立的分项目，可在下方直接烧录或下载。</p>
+      </div>
+
+      <div class="toolbar">
+        <label class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+          <input id="search" type="search" autocomplete="off" data-i18n-placeholder="searchPlaceholder" placeholder="搜索名称、描述或标签…">
+        </label>
+        <div id="chips" class="chips" role="group" aria-label="Tag filter"></div>
+      </div>
+
+      <div id="loading-state" class="grid" aria-hidden="true">
+        <div class="card skeleton"><span></span><span></span><span></span><span></span></div>
+        <div class="card skeleton"><span></span><span></span><span></span><span></span></div>
+        <div class="card skeleton"><span></span><span></span><span></span><span></span></div>
+      </div>
+
+      <div id="packages" class="grid"></div>
+
+      <div id="empty-state" class="empty hidden">
+        <div class="empty-art" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="12" y="16" width="40" height="28" rx="3"/>
+            <path d="M22 52h20M32 44v8M22 26h20M22 32h12"/>
+          </svg>
+        </div>
+        <h3 data-i18n="emptyTitle">还没有烧录包</h3>
+        <p data-i18n="emptyDesc">第一个固件包正在路上。新增一个包只需运行下面的命令：</p>
+        <pre class="cmd"><code>python3 scripts/new_package.py hello-screen --chip ESP32-S3</code></pre>
+        <p class="empty-hint" data-i18n="emptyHint">然后按 docs/adding-a-package.md 放入固件并推送到 main，本页会自动出现它。</p>
+      </div>
+
+      <div id="no-match" class="empty hidden">
+        <h3 data-i18n="noMatchTitle">没有匹配的烧录包</h3>
+        <p data-i18n="noMatchDesc">换个关键词，或清除筛选条件再试试。</p>
+        <button class="btn btn-ghost" id="clear-filters" type="button" data-i18n="clearFilters">清除筛选</button>
+      </div>
+
+      <div id="error-state" class="empty hidden" role="alert">
+        <h3 data-i18n="loadErrorTitle">烧录包索引加载失败</h3>
+        <p data-i18n="loadErrorDesc">请检查网络连接后重试。</p>
+        <button class="btn btn-ghost" id="retry-btn" type="button" data-i18n="retry">重试</button>
+      </div>
+    </section>
+
+    <section class="section steps-section">
+      <div class="section-head">
+        <h2 data-i18n="stepsTitle">三步完成烧录</h2>
+      </div>
+      <ol class="steps">
+        <li class="step">
+          <span class="step-no">01</span>
+          <h3 data-i18n="step1Title">用桌面版 Chrome / Edge 打开</h3>
+          <p data-i18n="step1Desc">烧录依赖 WebSerial 能力，请使用桌面版 Chrome 或 Edge（89 及以上版本）。</p>
+        </li>
+        <li class="step">
+          <span class="step-no">02</span>
+          <h3 data-i18n="step2Title">连接 ESP32 屏幕设备</h3>
+          <p data-i18n="step2Desc">用支持数据传输的 USB 线连接电脑与开发板，确认串口驱动已就绪。</p>
+        </li>
+        <li class="step">
+          <span class="step-no">03</span>
+          <h3 data-i18n="step3Title">点击「安装固件」并选择串口</h3>
+          <p data-i18n="step3Desc">在弹窗中选择对应串口，等待进度条走完即可。首次烧录会提示擦除设备。</p>
+        </li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p><span data-i18n="footerNote">开源 · 共享 · 持续更新</span> · MIT License © 2026 s200938910-oss</p>
+      <p class="footer-powered"><span data-i18n="footerBuilt">由</span> <a href="https://github.com/s200938910-oss/esp32-screen-lab" target="_blank" rel="noopener">ESP32 Screen Lab</a> <span data-i18n="footerBuiltBy">构建 · 基于 ESP Web Tools</span></p>
+    </div>
+  </footer>
+
+  <noscript>
+    <div class="wrap"><p class="banner">本页面需要启用 JavaScript 才能显示固件包列表。 This page requires JavaScript to list firmware packages.</p></div>
+  </noscript>
+
+  <script type="module" src="assets/app.js"></script>
+</body>
+</html>
