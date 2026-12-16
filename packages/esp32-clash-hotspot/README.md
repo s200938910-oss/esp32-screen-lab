@@ -66,7 +66,7 @@ An ESP32‑C3FH4 (4 MB flash) firmware for the 1.9″ ST7789P3 touchscreen board
 
 | 路径 | 作用 |
 | --- | --- |
-| `firmware/ESP32-Clash-热点烧录包.zip` | 已编译的固件、分区、烧录地址和校验值 |
+| `firmware/ESP32-Clash-热点烧录包.zip` | 已编译的固件、分区、烧录地址和校验值（GitHub Release 附件因平台限制会命名为 `ESP32-Clash-Hotspot.zip`，内容相同） |
 | `src/` | ESP32 固件，包括热点、触摸屏、设备名、实时速率和 USB 转发协议 |
 | `mac/bridge.py` | 读取 ESP32 的 USB 串口，把 IPv4 数据包交给 `tun2socks` 和 Clash Verge |
 | `mac/tun2socks-darwin-arm64` | Apple Silicon Mac 上的转发组件，由启动脚本自动调用（约 10 MB 的预编译二进制，随 Release 附件提供，需手动放入 `mac/` 目录） |
@@ -98,7 +98,7 @@ This firmware turns the 1.9″ ST7789P3 touchscreen ESP32‑C3FH4 board into a W
 
 ### Flashing
 
-Open the [online flasher](https://s200938910-oss.github.io/esp32-screen-lab/) in desktop Chrome or Edge (source: [`webui/index.html`](../../webui/index.html)), connect the board with a Type‑C **data** cable, make sure no serial monitor or bridge is holding the port. The page loads this package automatically; you can also pick the [firmware ZIP](firmware/ESP32-Clash-热点烧录包.zip) manually. Choose the serial port and start flashing. A command-line `esptool` path is documented in the Chinese section above.
+Open the [online flasher](https://s200938910-oss.github.io/esp32-screen-lab/) in desktop Chrome or Edge (source: [`webui/index.html`](../../webui/index.html)), connect the board with a Type‑C **data** cable, make sure no serial monitor or bridge is holding the port. The page loads this package automatically; you can also pick the [firmware ZIP](firmware/ESP32-Clash-热点烧录包.zip) manually. Choose the serial port and start flashing. On the GitHub Release the same file is attached as `ESP32-Clash-Hotspot.zip` (GitHub strips non-ASCII characters from asset names). A command-line `esptool` path is documented in the Chinese section above.
 
 ### Mac bridge
 
