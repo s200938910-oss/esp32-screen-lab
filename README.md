@@ -4,8 +4,8 @@
 [![Validate packages](https://github.com/s200938910-oss/esp32-screen-lab/actions/workflows/validate-packages.yml/badge.svg)](https://github.com/s200938910-oss/esp32-screen-lab/actions/workflows/validate-packages.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-> 围绕一块 ESP32 屏幕打造的 **WebUI 烧录中心 + 固件包合集**。
-> A **WebUI flashing hub + firmware package collection** built around an ESP32 display.
+> 围绕 ESP32 屏幕的 **WebUI 在线烧录器 + 固件包合集**。
+> A **browser flasher WebUI + firmware package collection** for ESP32 display projects.
 
 **在线烧录 / Live flasher:** https://s200938910-oss.github.io/esp32-screen-lab/
 
@@ -15,67 +15,65 @@
 
 ### 这是什么
 
-这个仓库采用「一个主项目 + 多个分项目」的结构：
+仓库由「一个烧录 WebUI + 多个烧录包」组成：
 
-- **主项目 `webui/`** —— 一个纯静态的烧录 WebUI。用 Chrome / Edge 打开后，通过 WebSerial（基于 [ESP Web Tools](https://esphome.github.io/esp-web-tools/)）直接在浏览器里给 ESP32 屏幕烧录固件，无需安装任何软件。
-- **分项目 `packages/<id>/`** —— 每一个小烧录包都是独立目录，自带元数据、烧录清单、固件二进制和说明。以后新增一个小程序，就是新增一个包目录。
+- **烧录 WebUI `webui/index.html`** —— 单文件静态页面，内嵌串口烧录（esptool-js）、ZIP 解析（fflate）与校验逻辑。用桌面版 Chrome / Edge 打开后，自动从站点载入在线烧录包，选串口即可烧录；也可以手动选择本地 ZIP，或直接下载 ZIP 手动保存。
+- **烧录包 `packages/<id>/`** —— 每个小烧录包一个目录：包元数据 `package.json`（双语名称/简介、版本、芯片、标签）、烧录文件 `firmware/*.zip`（根目录含 `manifest.json` 与 `*.bin`）以及完整源码和说明。当前第一个包是 [`timemore-dot-esp32`](packages/timemore-dot-esp32/)（泰摩 DOT 触控秤）。
 
-每当你推送新的固件包，GitHub Actions 会自动校验所有包、生成索引并部署最新 WebUI 到 GitHub Pages。
+推送新的烧录包后，GitHub Actions 会自动校验（ZIP 结构、芯片、偏移、SHA-256）并把页面和所有 active 包部署到 GitHub Pages。
+
+### 已有烧录包
+
+| 包 Package | 版本 Version | 芯片 Chip | 说明 Description | 固件 Firmware |
+| --- | --- | --- | --- | --- |
+| [`timemore-dot-esp32`](packages/timemore-dot-esp32/) | `2026.12.16` | ESP32-C3 · 4 MB | 泰摩 DOT 触控秤：意式 / 手冲 / 标准称重 · TimeMore DOT touchscreen scale | [`timemore-dot-esp32c3.zip`](packages/timemore-dot-esp32/firmware/timemore-dot-esp32c3.zip) |
 
 ### 仓库结构
 
 ```text
 esp32-screen-lab/
-├── webui/                     # 主项目：烧录 WebUI（部署到 GitHub Pages）
-│   ├── index.html
-│   └── assets/{style.css,app.js}
-├── packages/                  # 分项目：每个小烧录包一个目录
-│   ├── _template/             # 新包模板（不参与构建，以下划线开头会被忽略）
-│   └── <package-id>/          # 你的固件包
-│       ├── package.json       # 包元数据（双语名称/简介、版本、芯片、标签）
-│       ├── manifest.json      # ESP Web Tools 烧录清单（芯片 + 分区偏移 + bin 路径）
-│       ├── firmware/          # 烧录用二进制文件（.bin）
-│       └── README.md          # 这个包的功能与更新说明
+├── webui/
+│   └── index.html              # 烧录 WebUI（单文件，含在线烧录包载入逻辑）
+├── packages/
+│   ├── timemore-dot-esp32/     # 第一个烧录包：完整项目 + package.json + firmware/*.zip
+│   └── <package-id>/           # 之后每个小烧录包一个目录
 ├── scripts/
-│   ├── new_package.py         # 从模板生成一个新包骨架
-│   ├── build_site.py          # 校验包、生成 packages.json、组装 dist/
-│   └── serve.py               # 本地构建并启动预览服务器
-├── docs/                      # 架构与操作文档（双语）
-└── .github/workflows/         # 自动校验 + 部署 Pages
+│   ├── new_package.py          # 用已有 ZIP 一条命令生成新包骨架
+│   ├── build_site.py           # 校验所有包、生成 packages.json、组装 dist/
+│   └── serve.py                # 本地构建并预览 http://127.0.0.1:8000
+├── docs/
+│   ├── architecture.md         # 架构与数据格式（双语）
+│   └── adding-a-package.md     # 新增 / 更新烧录包指南（双语）
+└── .github/workflows/          # 自动校验 + 部署 GitHub Pages
 ```
 
 ### 快速开始（本地）
 
 ```bash
-# 本地构建并预览：http://127.0.0.1:8000
+# 构建并预览：http://127.0.0.1:8000
 python3 scripts/serve.py
 
-# 新增一个固件包骨架
-python3 scripts/new_package.py hello-screen \
-  --name-zh "屏幕点灯示例" --name-en "Hello Screen" \
-  --desc-zh "联机测试用的小烧录包" --desc-en "Smallest package for smoke testing" \
-  --chip ESP32-S3
+# 用一个固件 ZIP 新增烧录包
+python3 scripts/new_package.py my-app \
+  --name-zh "我的屏幕程序" --name-en "My Screen App" \
+  --desc-zh "一句话说明" --desc-en "One-line summary" \
+  --chip ESP32-C3 --flash-size 4 --zip /path/to/firmware.zip
 ```
 
 ### 新增 / 更新一个烧录包
 
-1. 运行 `scripts/new_package.py` 生成 `packages/<id>/`（或手动复制 `packages/_template/`）。
-2. 把编译好的 `.bin` 放入该包的 `firmware/`，在 `manifest.json` 填写分区路径与偏移（如 ESP32-S3：bootloader `0x0`、分区表 `0x8000`、应用 `0x10000`）。
-3. 在 `package.json` 更新版本号、简介、标签，并把 `"status"` 改为 `"active"`。
-4. 在本地运行 `python3 scripts/build_site.py` 确认校验通过。
-5. `git push` 到 `main`，GitHub Actions 会自动部署到 Pages。
+1. 把编译好的烧录 ZIP（根目录必须是 `manifest.json` 和 `*.bin`）放到 `packages/<id>/firmware/`，或直接用 `scripts/new_package.py ... --zip ...` 生成。
+2. 写好 `packages/<id>/package.json`（`version` 必须与 ZIP 内 `manifest.json` 的 `version` 一致）。
+3. `python3 scripts/build_site.py` 本地校验通过。
+4. 推送到 `main`，GitHub Actions 自动部署；页面打开后即可选择并烧录该包。
 
-详细步骤与字段说明见 [docs/adding-a-package.md](docs/adding-a-package.md)；架构说明见 [docs/architecture.md](docs/architecture.md)。
+详细字段与校验规则见 [docs/adding-a-package.md](docs/adding-a-package.md)，架构见 [docs/architecture.md](docs/architecture.md)。
 
 ### 说明
 
-- 烧录需要 **桌面版 Chrome / Edge**（支持 WebSerial），手机浏览器不支持。
-- WebUI 是纯静态页面，不依赖任何后端；固件包二进制直接放在仓库里由 Pages 托管。
-- 首次烧录会提示擦除设备，这是正常行为；之后同一设备升级同一包时，ESP Web Tools 会自动显示「更新」。
-
-### 许可证
-
-[MIT](LICENSE) © 2026 s200938910-oss
+- 当前烧录页面向 **ESP32-C3、4 MB Flash** 设备（与 ESP32-C3 触摸屏一体板匹配）；其它芯片的包会被校验拦截，待页面扩展后再支持。
+- 烧录需要桌面版 Chrome / Edge（WebSerial）；手机浏览器不可用。
+- 本仓库根目录代码采用 MIT 许可；各烧录包内的第三方组件与字体按包内 `licenses/` 保留原始许可。
 
 ---
 
@@ -83,59 +81,43 @@ python3 scripts/new_package.py hello-screen \
 
 ### What is this
 
-This repository uses a **"one main project + many sub-projects"** layout:
+The repository is **one flasher WebUI + many flashing packages**:
 
-- **Main project `webui/`** — a pure-static flashing WebUI. Open it in Chrome / Edge and flash firmware to the ESP32 display straight from the browser via WebSerial (powered by [ESP Web Tools](https://esphome.github.io/esp-web-tools/)) — no software to install.
-- **Sub-projects `packages/<id>/`** — every small flashing package is its own folder with metadata, flash manifest, firmware binaries and a README. Adding a new mini app means adding a package folder.
+- **WebUI `webui/index.html`** — a single-file static page bundling serial flashing (esptool-js), ZIP parsing (fflate) and validation. Open it in desktop Chrome / Edge: it automatically loads the hosted package from the site, then you pick the serial port and flash. You can still pick a local ZIP manually or download the hosted ZIP.
+- **Packages `packages/<id>/`** — one folder per flashing package: metadata in `package.json` (bilingual name/description, version, chip, tags), the flashable `firmware/*.zip` (with `manifest.json` and `*.bin` at the ZIP root), plus the full source and docs. The first package is [`timemore-dot-esp32`](packages/timemore-dot-esp32/).
 
-Every push triggers GitHub Actions to validate all packages, regenerate the index and deploy the latest WebUI to GitHub Pages.
+On every push, GitHub Actions validates the packages (ZIP layout, chip family, offsets, SHA-256) and deploys the page plus all active packages to GitHub Pages.
 
-### Repository layout
+### Packages
 
-```text
-esp32-screen-lab/
-├── webui/                     # Main project: flasher WebUI (deployed to GitHub Pages)
-├── packages/                  # Sub-projects: one folder per flashing package
-│   ├── _template/             # Starter template (ignored by the build — underscore prefix)
-│   └── <package-id>/          # Your firmware package
-│       ├── package.json       # Metadata (bilingual names/descriptions, version, chip, tags)
-│       ├── manifest.json      # ESP Web Tools manifest (chip + offsets + bin paths)
-│       ├── firmware/          # Flashable binaries (.bin)
-│       └── README.md          # What this package does and its changelog
-├── scripts/                   # new_package.py / build_site.py / serve.py
-├── docs/                      # Architecture & how-to guides (bilingual)
-└── .github/workflows/         # Auto validation + Pages deployment
-```
+| Package | Version | Chip | Description | Firmware |
+| --- | --- | --- | --- | --- |
+| [`timemore-dot-esp32`](packages/timemore-dot-esp32/) | `2026.12.16` | ESP32-C3 · 4 MB | TimeMore DOT touchscreen scale: espresso / pour-over / standard weighing | [`timemore-dot-esp32c3.zip`](packages/timemore-dot-esp32/firmware/timemore-dot-esp32c3.zip) |
 
 ### Quick start (local)
 
 ```bash
-# Build and preview locally: http://127.0.0.1:8000
+# Build and preview: http://127.0.0.1:8000
 python3 scripts/serve.py
 
-# Scaffold a new package
-python3 scripts/new_package.py hello-screen \
-  --name-zh "屏幕点灯示例" --name-en "Hello Screen" \
-  --desc-zh "联机测试用的小烧录包" --desc-en "Smallest package for smoke testing" \
-  --chip ESP32-S3
+# Add a package from an existing firmware ZIP
+python3 scripts/new_package.py my-app \
+  --name-zh "我的屏幕程序" --name-en "My Screen App" \
+  --desc-zh "一句话说明" --desc-en "One-line summary" \
+  --chip ESP32-C3 --flash-size 4 --zip /path/to/firmware.zip
 ```
 
-### Add or update a flashing package
+### Adding or updating a package
 
-1. Scaffold `packages/<id>/` via `scripts/new_package.py` (or copy `packages/_template/`).
-2. Drop compiled `.bin` files into its `firmware/` and fill each part's path & offset in `manifest.json` (e.g. ESP32-S3: bootloader `0x0`, partition table `0x8000`, app `0x10000`).
-3. Bump the version, update descriptions/tags in `package.json`, and set `"status"` to `"active"`.
-4. Run `python3 scripts/build_site.py` locally to confirm validation passes.
-5. `git push` to `main`; GitHub Actions deploys to Pages automatically.
+1. Put the built ZIP (`manifest.json` + `*.bin` at its root) into `packages/<id>/firmware/`, or scaffold the folder with `scripts/new_package.py ... --zip ...`.
+2. Fill in `packages/<id>/package.json` (`version` must equal the `version` inside the ZIP's `manifest.json`).
+3. Run `python3 scripts/build_site.py` locally to confirm validation passes.
+4. Push to `main`; GitHub Actions deploys, and the new package is selectable on the page.
 
-See [docs/adding-a-package.md](docs/adding-a-package.md) for the full guide and field reference, and [docs/architecture.md](docs/architecture.md) for the design.
+See [docs/adding-a-package.md](docs/adding-a-package.md) for every field and validation rule, and [docs/architecture.md](docs/architecture.md) for the design.
 
 ### Notes
 
-- Flashing requires **desktop Chrome / Edge** (WebSerial). Mobile browsers are not supported.
-- The WebUI is fully static with no backend; firmware binaries live in this repo and are served by GitHub Pages.
-- The first flash prompts to erase the device — that is expected. Subsequent upgrades of the same package on the same device automatically show "Update".
-
-### License
-
-[MIT](LICENSE) © 2026 s200938910-oss
+- The current page targets **ESP32-C3 with 4 MB flash** (matching the ESP32-C3 touchscreen board); packages for other chips are rejected by validation until the page is extended.
+- Flashing requires desktop Chrome / Edge (WebSerial); mobile browsers are unsupported.
+- Code in this repository is MIT-licensed; third-party components and fonts inside each package keep their original licenses under that package's `licenses/`.

@@ -1,0 +1,24 @@
+{
+  "id": "timemore-dot-esp32",
+  "name": {
+    "zh": "泰摩 DOT 触控秤",
+    "en": "TimeMore DOT Touch Scale"
+  },
+  "description": {
+    "zh": "ESP32-C3 触摸屏连接泰摩 DOT 蓝牙电子秤：支持意式自动计时、手冲和标准称重。",
+    "en": "ESP32-C3 touchscreen companion for the TimeMore DOT Bluetooth scale: espresso timing, pour-over guidance and standard weighing."
+  },
+  "version": "2026.12.16",
+  "chipFamily": "ESP32-C3",
+  "flashSizeMB": 4,
+  "tags": [
+    "timemore",
+    "bluetooth-scale",
+    "espresso",
+    "pour-over",
+    "esp32-c3"
+  ],
+  "firmware": "firmware/timemore-dot-esp32c3.zip",
+  "status": "active",
+  "updated": "2026-12-16"
+}

@@ -1,11 +1,19 @@
 #!/usr/bin/env python3
-"""Scaffold a new flashing package under packages/<id> from packages/_template.
+"""Scaffold a new firmware package under packages/<id>/.
 
-Usage:
-    python3 scripts/new_package.py my-app \
-        --name-zh "我的屏幕程序" --name-en "My Screen App" \
-        --desc-zh "一句话说明" --desc-en "One-line summary" \
-        --chip ESP32-S3 --tag demo --tag screen
+Two ways to use it:
+
+  1. With an already-built flashable ZIP (manifest.json + *.bin at ZIP root):
+       python3 scripts/new_package.py my-package \
+         --name-zh "我的屏幕程序" --name-en "My Screen App" \
+         --desc-zh "一句话说明" --desc-en "One-line summary" \
+         --chip ESP32-C3 --flash-size 4 --zip path/to/firmware.zip
+     The version is read from the ZIP's manifest.json; status becomes active.
+
+  2. Without a ZIP (draft only, not shown on the site yet):
+       python3 scripts/new_package.py my-package ... --chip ESP32-C3
+     Drop the ZIP into packages/<id>/firmware/ later, set "firmware" and
+     "status": "active" in package.json.
 """
 
 from __future__ import annotations
@@ -16,45 +24,89 @@ import json
 import re
 import shutil
 import sys
+import zipfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = Path(__file__).resolve().parent
+ROOT = SCRIPTS_DIR.parent
 PACKAGES_DIR = ROOT / "packages"
-TEMPLATE_DIR = PACKAGES_DIR / "_template"
 
-ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$")
-SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$")
+sys.path.insert(0, str(SCRIPTS_DIR))
+from build_site import CHIP_FAMILIES, ID_RE, VERSION_RE, validate_package  # noqa: E402
 
-# Default ESP-IDF flash layout: (bootloader, partition-table, app) offsets in bytes.
-CHIP_OFFSETS = {
-    "ESP32": (0x1000, 0x8000, 0x10000),
-    "ESP32-S2": (0x0, 0x8000, 0x10000),
-    "ESP32-S3": (0x0, 0x8000, 0x10000),
-    "ESP32-C3": (0x0, 0x8000, 0x10000),
-    "ESP32-C6": (0x0, 0x8000, 0x10000),
-    "ESP32-H2": (0x0, 0x8000, 0x10000),
-    "ESP32-P4": (0x2000, 0x8000, 0x10000),
-}
+
+def read_zip_version(zip_path: Path) -> tuple[str | None, str | None]:
+    """Return (version, error) from a firmware ZIP's manifest.json."""
+    try:
+        with zipfile.ZipFile(zip_path) as archive:
+            manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
+    except (OSError, KeyError, zipfile.BadZipFile, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return None, f"cannot read manifest.json from {zip_path}: {exc}"
+    version = manifest.get("version") if isinstance(manifest, dict) else None
+    if not isinstance(version, str) or not VERSION_RE.match(version):
+        return None, f"manifest.json in {zip_path} has no valid version"
+    return version, None
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Create a new firmware package skeleton in packages/<id>/"
-    )
-    parser.add_argument("id", help="package id, lowercase letters / digits / dashes (3-40 chars)")
-    parser.add_argument("--name-zh", required=True, help="中文名称")
-    parser.add_argument("--name-en", required=True, help="English name")
-    parser.add_argument("--desc-zh", required=True, help="中文简介")
-    parser.add_argument("--desc-en", required=True, help="English description")
-    parser.add_argument(
-        "--chip",
-        default="ESP32-S3",
-        choices=sorted(CHIP_OFFSETS),
-        help="ESP chip family (default: ESP32-S3)",
-    )
+    parser = argparse.ArgumentParser(description="Create a new firmware package folder")
+    parser.add_argument("id", help="package id: lowercase letters / digits / dashes (3-40 chars)")
+    parser.add_argument("--name-zh", required=True)
+    parser.add_argument("--name-en", required=True)
+    parser.add_argument("--desc-zh", required=True)
+    parser.add_argument("--desc-en", required=True)
+    parser.add_argument("--chip", default="ESP32-C3", choices=sorted(CHIP_FAMILIES))
+    parser.add_argument("--flash-size", type=float, default=4, help="flash size in MB (default: 4)")
     parser.add_argument("--tag", action="append", default=[], help="tag, repeatable")
-    parser.add_argument("--version", default="0.1.0", help="initial version (default: 0.1.0)")
+    parser.add_argument("--zip", help="path to an existing flashable firmware ZIP")
+    parser.add_argument("--version", help="version (default: read from ZIP manifest, else 0.1.0)")
     return parser.parse_args()
+
+
+def write_readme(target: Path, args: argparse.Namespace, version: str, zip_name: str | None) -> None:
+    flash = f"{args.flash_size:g} MB"
+    if zip_name:
+        firmware_line = f"`firmware/{zip_name}`"
+        howto = (
+            "将 ZIP 放入 `firmware/` 并保持 `package.json` 的 `firmware` 指向它。\n"
+            "Keep the ZIP in `firmware/` and point `package.json` -> `firmware` at it."
+        )
+    else:
+        firmware_line = "（待添加 / TBD）"
+        howto = (
+            "把烧录包 ZIP 放进 `firmware/`，在 `package.json` 填好 `firmware` 并把 `status` 改为 `active`。\n"
+            "Put the flashable ZIP into `firmware/`, set `firmware` in `package.json` and change `status` to `active`."
+        )
+
+    content = f"""# {args.name_zh} / {args.name_en}
+
+> {args.desc_zh}
+>
+> {args.desc_en}
+
+| 项目 / Item | 值 / Value |
+| --- | --- |
+| Package ID | `{args.id}` |
+| Version | `{version}` |
+| Chip | `{args.chip}` |
+| Flash | {flash} |
+| Firmware ZIP | {firmware_line} |
+
+## 功能说明 / What it does
+
+{args.desc_zh}
+
+{args.desc_en}
+
+## 更新记录 / Changelog
+
+- `{version}` — 初始版本 / Initial release
+
+## 维护说明 / Maintenance
+
+{howto}
+"""
+    (target / "README.md").write_text(content, encoding="utf-8")
 
 
 def main() -> int:
@@ -67,60 +119,73 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
-    if not TEMPLATE_DIR.is_dir():
-        print(f"error: template directory missing: {TEMPLATE_DIR}", file=sys.stderr)
-        return 1
-    if not SEMVER_RE.match(args.version):
-        print(f"error: invalid version '{args.version}' (expected e.g. 0.1.0)", file=sys.stderr)
-        return 1
-
     target = PACKAGES_DIR / pid
     if target.exists():
         print(f"error: packages/{pid} already exists.", file=sys.stderr)
         return 1
 
-    boot, part, app = CHIP_OFFSETS[args.chip]
-    tags_json = "[" + ", ".join(json.dumps(t.strip(), ensure_ascii=False) for t in args.tag if t.strip()) + "]"
-    replacements = {
-        "{{id}}": pid,
-        "{{name_zh}}": args.name_zh.strip(),
-        "{{name_en}}": args.name_en.strip(),
-        "{{desc_zh}}": args.desc_zh.strip(),
-        "{{desc_en}}": args.desc_en.strip(),
-        "{{chip}}": args.chip,
-        "{{version}}": args.version,
-        "{{date}}": dt.date.today().isoformat(),
-        "{{tags}}": tags_json,
-        "{{bootloader_offset}}": str(boot),
-        "{{partition_offset}}": str(part),
-        "{{app_offset}}": str(app),
-        "{{bootloader_offset_hex}}": f"0x{boot:X}",
-        "{{partition_offset_hex}}": f"0x{part:X}",
-        "{{app_offset_hex}}": f"0x{app:X}",
+    zip_name: str | None = None
+    version = args.version
+    if args.zip:
+        src_zip = Path(args.zip).expanduser().resolve()
+        if not src_zip.is_file():
+            print(f"error: ZIP not found: {src_zip}", file=sys.stderr)
+            return 1
+        zip_version, err = read_zip_version(src_zip)
+        if err:
+            print(f"error: {err}", file=sys.stderr)
+            return 1
+        if version and version != zip_version:
+            print(
+                f"error: --version {version} does not match manifest.json version {zip_version}",
+                file=sys.stderr,
+            )
+            return 1
+        version = zip_version
+        zip_name = src_zip.name
+    elif not version:
+        version = "0.1.0"
+
+    if not VERSION_RE.match(version):
+        print(f"error: invalid version '{version}'", file=sys.stderr)
+        return 1
+
+    firmware_dir = target / "firmware"
+    firmware_dir.mkdir(parents=True)
+    if args.zip:
+        shutil.copy2(Path(args.zip).expanduser().resolve(), firmware_dir / zip_name)
+    else:
+        (firmware_dir / ".gitkeep").write_text("", encoding="utf-8")
+
+    meta = {
+        "id": pid,
+        "name": {"zh": args.name_zh.strip(), "en": args.name_en.strip()},
+        "description": {"zh": args.desc_zh.strip(), "en": args.desc_en.strip()},
+        "version": version,
+        "chipFamily": args.chip,
+        "flashSizeMB": args.flash_size,
+        "tags": [t.strip() for t in args.tag if t.strip()],
+        "firmware": f"firmware/{zip_name}" if zip_name else "",
+        "status": "active" if zip_name else "draft",
+        "updated": dt.date.today().isoformat(),
     }
+    (target / "package.json").write_text(
+        json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    write_readme(target, args, version, zip_name)
 
-    for src in TEMPLATE_DIR.rglob("*"):
-        rel = src.relative_to(TEMPLATE_DIR)
-        dst = target / rel
-        if src.is_dir():
-            dst.mkdir(parents=True, exist_ok=True)
-            continue
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        if src.suffix in {".json", ".md"}:
-            text = src.read_text(encoding="utf-8")
-            for key, value in replacements.items():
-                text = text.replace(key, value)
-            dst.write_text(text, encoding="utf-8")
-        else:
-            shutil.copy2(src, dst)
+    # Validate immediately with the same rules as the build
+    entry, rep = validate_package(target)
+    for warning in rep.warnings:
+        print(f"warning: {warning}")
+    if rep.errors:
+        for error in rep.errors:
+            print(f"error: {error}", file=sys.stderr)
+        print(f"\npackages/{pid}/ created, but validation failed — fix the issues above.", file=sys.stderr)
+        return 1
 
-    print(f"Created packages/{pid}/")
-    print("Next steps:")
-    print(f"  1. Put compiled binaries into packages/{pid}/firmware/ "
-          f"(bootloader.bin @ 0x{boot:X}, partition-table.bin @ 0x{part:X}, app.bin @ 0x{app:X})")
-    print(f"  2. Edit packages/{pid}/manifest.json if your flash layout differs")
-    print(f"  3. Set \"status\": \"active\" in packages/{pid}/package.json")
-    print("  4. Run: python3 scripts/build_site.py")
+    print(f"Created packages/{pid}/ (status={'active' if entry else 'draft'}, version={version})")
+    print("Next: python3 scripts/build_site.py   # or: python3 scripts/serve.py")
     return 0
 
 
